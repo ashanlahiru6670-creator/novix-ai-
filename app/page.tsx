@@ -12,7 +12,42 @@ export default function Home() {
   const [file,setFile] = useState<string>('');
   const [notice,setNotice] = useState('');
   const [menu,setMenu] = useState(false);
-  function generate(){ setNotice('Demo interface only — connect a video-generation API in Settings to generate real videos.'); }
+  
+async function generate() {
+  if (!prompt.trim()) {
+    setNotice('Please enter a video prompt.');
+    return;
+  }
+
+  setNotice('Submitting video request...');
+
+  try {
+    const response = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        duration: Number.parseInt(duration, 10) || 5,
+        aspectRatio: ratio
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Video request failed');
+    }
+
+    setNotice(
+      `Video request submitted! Project ID: ${data.projectId}`
+    );
+  } catch (error) {
+    setNotice(
+      error instanceof Error ? error.message : 'Something went wrong.'
+    );
+  }
+}
+
   return <main className="shell">
     <aside className={`sidebar ${menu?'open':''}`}>
       <div className="brand"><div className="brand-mark"><Aperture size={22}/></div><span>NOVIX <b>AI</b></span><button className="close-menu" onClick={()=>setMenu(false)}><X/></button></div>
